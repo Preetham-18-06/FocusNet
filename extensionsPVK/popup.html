@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FocusNet – Smart Study Internet Manager</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+    <!-- 1. Logo, Project Name, and 2. Connection Status -->
+    <header class="header">
+      <div class="brand">
+        <img class="brand-logo" src="assets/focusnet-logo.svg" alt="">
+        <div>
+          <h1 class="brand-title">FocusNet</h1>
+          <p class="brand-subtitle">Smart Study Internet Manager</p>
+        </div>
+      </div>
+      <span id="connectionBadge" class="badge badge-demo">Demo Mode</span>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="overview" type="button">Session</button>
+      <button class="tab-btn" data-tab="rules" type="button">Rules &amp; Filter</button>
+      <button class="tab-btn" data-tab="settings" type="button">Backend &amp; Privacy</button>
+    </nav>
+
+    <!-- Feedback Banner -->
+    <div id="feedbackBanner" class="feedback hidden" role="status"></div>
+
+    <!-- TAB 1: OVERVIEW / SESSION -->
+    <section id="tab-overview" class="tab-panel active">
+      <!-- 3. Session Name & 4. Session Timer -->
+      <div class="card session-card">
+        <div class="card-top-row">
+          <span class="label">Study Session</span>
+          <span id="trackingBadge" class="pill pill-idle">Idle</span>
+        </div>
+
+        <div id="sessionNameDisplay" class="session-name">No Active Study Session</div>
+        <div id="sessionTimer" class="timer">25:00</div>
+        <div class="progress-track">
+          <div id="sessionProgress" class="progress-fill" style="width: 0%"></div>
+        </div>
+
+        <!-- Configurable when idle/completed -->
+        <div id="sessionSetupFields" class="session-setup">
+          <input
+            id="sessionNameInput"
+            type="text"
+            class="input"
+            placeholder="Session name (e.g. CN Study)"
+            value="CSE Study Session (Demo)"
+          >
+          <select id="sessionDurationSelect" class="select">
+            <option value="25">25 min (Pomodoro)</option>
+            <option value="50">50 min (Deep Study)</option>
+            <option value="15">15 min (Short)</option>
+            <option value="2">2 min (Quick Test)</option>
+          </select>
+        </div>
+
+        <!-- 5, 6, 7, 8. Functional Session Control Buttons -->
+        <div class="btn-grid">
+          <button id="startBtn" class="btn btn-primary" type="button">Start Session</button>
+          <button id="pauseBtn" class="btn btn-warning" type="button" disabled>Pause</button>
+          <button id="resumeBtn" class="btn btn-success" type="button" disabled>Resume</button>
+          <button id="endBtn" class="btn btn-danger" type="button" disabled>End Session</button>
+        </div>
+        <div class="secondary-actions">
+          <button id="breakBtn" class="btn btn-ghost btn-sm" type="button" disabled>Take 5m Break</button>
+          <button id="pauseTrackingBtn" class="btn btn-ghost btn-sm" type="button">Pause Tracking</button>
+        </div>
+      </div>
+
+      <!-- 9, 10, 11. Active Website & Eligible Browsing Time -->
+      <div class="card stats-card">
+        <div class="stat-row">
+          <div>
+            <div class="label">Current Active Website</div>
+            <div id="activeSite" class="stat-value truncate">None</div>
+          </div>
+          <div class="text-right">
+            <div class="label">Site Duration</div>
+            <div id="activeSiteDuration" class="stat-value mono">00:00</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="stat-row">
+          <div>
+            <div class="label">Today's Eligible Active Browsing Time</div>
+            <div id="todayTotalTime" class="stat-highlight mono">00:00</div>
+          </div>
+          <div class="text-right">
+            <div class="label">Tracking Reason</div>
+            <div id="trackingReason" class="stat-meta">No active study session</div>
+          </div>
+        </div>
+
+        <!-- Per-domain breakdown -->
+        <div class="domain-section">
+          <div class="label">Today's Breakdown by Domain</div>
+          <ul id="domainList" class="domain-list">
+            <li class="empty-note">No eligible browsing recorded today.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 12 & 13. Website Blocking Status & Blocked Attempts -->
+      <div class="card blocking-card">
+        <div class="stat-row">
+          <div>
+            <div class="label">Website Blocking</div>
+            <div id="blockingStatus" class="stat-value">Disabled (0 rules)</div>
+          </div>
+          <div class="text-right">
+            <div class="label">Blocked Attempts</div>
+            <div id="blockedAttempts" class="stat-highlight danger-text mono">0</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RULES & URL FILTERING -->
+    <section id="tab-rules" class="tab-panel">
+      <div class="card">
+        <div class="label">Add Allowed or Blocked Domain</div>
+        <div class="inline-form">
+          <input id="domainInput" type="text" class="input" placeholder="e.g. instagram.com">
+          <select id="domainListType" class="select select-compact">
+            <option value="block">Block</option>
+            <option value="allow">Allow</option>
+          </select>
+          <button id="addDomainBtn" class="btn btn-primary btn-sm" type="button">Add</button>
+        </div>
+
+        <div class="rules-columns">
+          <div>
+            <div class="subhead allow-text">Allowed Domains</div>
+            <ul id="allowlistEl" class="chip-list"></ul>
+          </div>
+          <div>
+            <div class="subhead danger-text">Blocked Domains</div>
+            <ul id="blocklistEl" class="chip-list"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">URL-Level Filtering Rules</div>
+        <p class="helper-text">
+          Filter specific paths (e.g. <code>youtube.com/shorts/</code>). Note: SPAs like YouTube may switch routes client-side without a full page reload.
+        </p>
+        <div class="inline-form">
+          <input id="urlPatternInput" type="text" class="input" placeholder="youtube.com/shorts/">
+          <select id="urlActionSelect" class="select select-compact">
+            <option value="block">Block</option>
+            <option value="allow">Allow</option>
+          </select>
+          <button id="addUrlRuleBtn" class="btn btn-primary btn-sm" type="button">Add</button>
+        </div>
+        <ul id="urlRulesList" class="chip-list"></ul>
+      </div>
+    </section>
+
+    <!-- TAB 3: BACKEND & PRIVACY -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <div class="label">Backend &amp; Demo Mode</div>
+        <label class="toggle-row">
+          <input id="demoModeCheckbox" type="checkbox" checked>
+          <span>Local Demo Mode (test without FastAPI backend)</span>
+        </label>
+
+        <div class="field-group">
+          <label class="label" for="apiUrlInput">Backend API Base URL (HTTPS in production)</label>
+          <input id="apiUrlInput" type="url" class="input" placeholder="https://localhost:8000">
+        </div>
+
+        <div class="field-group">
+          <label class="label" for="idleSecondsInput">Idle Detection Threshold (seconds)</label>
+          <input id="idleSecondsInput" type="number" class="input" min="15" max="600" value="60">
+        </div>
+
+        <div class="btn-row">
+          <button id="saveSettingsBtn" class="btn btn-primary btn-sm" type="button">Save Settings</button>
+          <button id="syncNowBtn" class="btn btn-ghost btn-sm" type="button">Sync Now</button>
+        </div>
+        <p id="syncStatusText" class="helper-text">Running in Local Demo Mode.</p>
+      </div>
+
+      <div class="card">
+        <div class="label">Privacy &amp; Data Controls</div>
+        <p class="helper-text">
+          FocusNet collects only eligible domain names, session metadata, and interval timestamps — never page content.
+        </p>
+        <button id="clearUsageBtn" class="btn btn-danger btn-sm" type="button">Clear Local Usage Data</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
